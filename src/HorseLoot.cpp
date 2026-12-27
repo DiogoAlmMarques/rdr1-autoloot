@@ -159,7 +159,7 @@ static void Tick() {
 static void Script() {
     g_Name = "HorseLoot"; g_On = Cfg("Enabled", 1) != 0; g_Hop = Cfg("HopOffWhenStopped", 1) != 0; g_Range = Cfg("RangeCentimetres", 450) / 100.0f;
     int key = Cfg("KeyToggle", VK_F7), pad = Cfg("ControllerToggle", 1);
-    Log("--- HorseLoot 0.9 started, enabled %d", g_On); ScriptWait(8000);
+    Log("--- HorseLoot 0.9.7 started, enabled %d", g_On); ScriptWait(8000);
     LARGE_INTEGER f; QueryPerformanceFrequency(&f); double worst = 0;
     for (uint64_t next = 0;;) {
         if ((Tap(key) || (pad && BothSticks() == 2)) && Playing(Me())) { g_On = !g_On; CfgSet("Enabled", g_On); Say(g_On ? "Horse looting on" : "Horse looting off"); }

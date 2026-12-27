@@ -4,7 +4,7 @@
 
 **A free mod for Red Dead Redemption 1 on PC that loots bodies and picks plants for you while you ride.**
 
-> **Early version (0.9 beta).** The code has been checked against the game's own scripts, but it has had little or no testing in the game yet, and it is experimental. Back up your saves, and please report what you find.
+> **Beta, version 0.9.7.** The mod loads and runs in the game, but the looting and plant picking have not been confirmed in the game yet. It is experimental. Back up your saves, and please report what you find.
 
 **[Download the latest version](../../releases/latest)**
 
@@ -58,6 +58,9 @@ Close the game and delete every file in the game folder whose name starts with `
 
 **Nothing got looted when I rode past.**
 Check that HorseLoot is switched on (F7) and stop next to the body or plant with your weapon put away. If it still does nothing, please report it with the `HorseLoot.log` file: this is the part that needs testing most.
+
+**A crash message appears when I close the game.**
+That comes from RedHook 0.8 itself, which can fail in the game's launcher while everything is shutting down. It happens after the game has closed. This mod cannot fix it from the outside.
 
 **I clicked the sticks and my character did something else too.**
 Clicking the sticks may also trigger the game's normal stick actions. Use F7 on the keyboard if that bothers you.
