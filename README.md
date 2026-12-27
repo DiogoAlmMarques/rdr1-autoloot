@@ -1,10 +1,10 @@
-![HorseLoot: hands-free looting and plant picking on horseback](images/horseloot-cover.jpg)
+![HorseLoot: hands-free looting and plant picking](images/horseloot-cover.jpg)
 
 # HorseLoot
 
-**A free mod for Red Dead Redemption 1 on PC that loots bodies and picks plants for you while you ride.**
+**A free mod for Red Dead Redemption 1 on PC that loots bodies and picks plants for you when you go near them, on foot or on horseback.**
 
-> **Beta, version 0.9.7.** The mod loads and runs in the game, but the looting and plant picking have not been confirmed in the game yet. It is experimental. Back up your saves, and please report what you find.
+> **Beta, version 0.9.8.** Versions up to 0.9.7 never looted anything, because the mod did not notice that you were on a horse. This version fixes that check and adds looting on foot, but neither has been confirmed in the game yet. It is experimental. Back up your saves, and please report what you find.
 
 **[Download the latest version](../../releases/latest)**
 
@@ -12,11 +12,11 @@ For single player, made for the Steam version of the game. Works in the normal g
 
 ## What it does
 
-Loots bodies and picks plants while you ride, without pressing anything.
+Loots bodies and picks plants when you go near them, without pressing anything.
 
-- Ride past a body or a plant and the mod asks the game to take it for you.
-- The game may not allow that from the saddle. Then stop next to it: your character hops off, uses the game's own looting, and gets back on.
-- It does nothing while a weapon is drawn or during a fight.
+- **On foot:** walk up to a body or a plant and it is taken for you.
+- **On horseback:** ride past and the mod asks the game to take it. The game may not allow that from the saddle. Then stop next to it: your character hops off, uses the game's own looting, and gets back on.
+- It does nothing during a fight. On horseback it also waits until your weapon is put away.
 - The game itself hands out the loot, so you get what you would normally get.
 - It works on people and the undead, not on animals.
 
@@ -46,6 +46,7 @@ The settings are in `HorseLoot.ini`, next to `RDR.exe`. Close the game, open the
 |---|---|
 | `Enabled` | 1 = on, 0 = off |
 | `HopOffWhenStopped` | 1 = hop off when you stop next to something, 0 = only loot from the saddle |
+| `OnFoot` | 1 = also loot and pick when you walk up to something, 0 = only on horseback |
 | `ControllerToggle` | 1 = holding both sticks switches it on or off, 0 = it doesn't |
 | `KeyToggle` | The key, as a Windows key code (118 = F7) |
 | `RangeCentimetres` | How far away it looks (450 = 4.5 metres) |
@@ -56,8 +57,8 @@ Close the game and delete every file in the game folder whose name starts with `
 
 ## Questions and known limits
 
-**Nothing got looted when I rode past.**
-Check that HorseLoot is switched on (F7) and stop next to the body or plant with your weapon put away. If it still does nothing, please report it with the `HorseLoot.log` file: this is the part that needs testing most.
+**Nothing got looted.**
+Check that HorseLoot is switched on (F7), put your weapon away and stop right next to the body or plant for a moment. If it still does nothing, please report it with the `HorseLoot.log` file: this is the part that needs testing most.
 
 **A crash message appears when I close the game.**
 That comes from RedHook 0.8 itself, which can fail in the game's launcher while everything is shutting down. It happens after the game has closed. This mod cannot fix it from the outside.
