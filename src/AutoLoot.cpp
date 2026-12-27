@@ -1,8 +1,8 @@
-// HorseLoot for Red Dead Redemption (PC), normal game and Undead Nightmare. Hands-free looting and picking, on foot and from horseback.
+// AutoLoot for Red Dead Redemption (PC), normal game and Undead Nightmare. Hands-free looting and picking, on foot and from horseback.
 // 0) on foot: walk up to a body or plant and it is used right away, without pressing anything.
 // 1) riding past: the game is asked to use the body or plant without leaving the saddle. If it always refuses, this stops trying.
 // 2) horse standing still next to it, no weapon drawn, no fight: hop off, use it, hop back on.
-// The game itself hands out the loot. Everything it tries goes to HorseLoot.log. Needs RedHook.
+// The game itself hands out the loot. Everything it tries goes to AutoLoot.log. Needs RedHook.
 #include "common.h"
 #include <algorithm>
 #include <map>
@@ -191,9 +191,9 @@ static void Tick() {
 }
 
 static void Script() {
-    g_Name = "HorseLoot"; g_On = Cfg("Enabled", 1) != 0; g_Hop = Cfg("HopOffWhenStopped", 1) != 0; g_Foot = Cfg("OnFoot", 1) != 0; g_Range = Cfg("RangeCentimetres", 450) / 100.0f;
+    g_Name = "AutoLoot"; g_On = Cfg("Enabled", 1) != 0; g_Hop = Cfg("HopOffWhenStopped", 1) != 0; g_Foot = Cfg("OnFoot", 1) != 0; g_Range = Cfg("RangeCentimetres", 450) / 100.0f;
     int key = Cfg("KeyToggle", VK_F7), pad = Cfg("ControllerToggle", 1);
-    Log("--- HorseLoot 0.9.8 started, enabled %d", g_On); ScriptWait(8000);
+    Log("--- AutoLoot 0.9.9 started, enabled %d", g_On); ScriptWait(8000);
     LARGE_INTEGER f; QueryPerformanceFrequency(&f); double worst = 0;
     for (uint64_t next = 0;;) {
         if ((Tap(key) || (pad && BothSticks() == 2)) && Playing(Me())) { g_On = !g_On; CfgSet("Enabled", g_On); Say(g_On ? "Auto loot on" : "Auto loot off"); }

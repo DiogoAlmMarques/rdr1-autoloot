@@ -1,4 +1,4 @@
-# Builds HorseLoot.red into the "out" folder.
+# Builds AutoLoot.red into the "out" folder.
 # Needs Visual Studio 2022 Build Tools (C++) and the RedHook SDK: https://github.com/K3rhos/RedHookSDK
 # Usage:  powershell -ExecutionPolicy Bypass -File build.ps1 -Sdk path\to\RedHookSDK
 param([string]$Sdk = "$PSScriptRoot\sdk")
@@ -13,7 +13,7 @@ $cmd = "$out\build.cmd"
 @"
 @call "$vs\VC\Auxiliary\Build\vcvars64.bat" >nul
 @cd /d "$out"
-cl $flags /I "$Sdk" /I "$Sdk\Resources\Includes" "$PSScriptRoot\src\HorseLoot.cpp" /Fe:HorseLoot.red /link /LIBPATH:"$Sdk\Resources\Libraries" RedHook.lib user32.lib kernel32.lib || exit /b 1
+cl $flags /I "$Sdk" /I "$Sdk\Resources\Includes" "$PSScriptRoot\src\AutoLoot.cpp" /Fe:AutoLoot.red /link /LIBPATH:"$Sdk\Resources\Libraries" RedHook.lib user32.lib kernel32.lib || exit /b 1
 "@ | Set-Content $cmd -Encoding Default
 cmd /c "`"$cmd`""
 if ($LASTEXITCODE) { throw 'Build failed' }

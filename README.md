@@ -1,10 +1,10 @@
-![HorseLoot: hands-free looting and plant picking](images/horseloot-cover.jpg)
+![AutoLoot: hands-free looting and plant picking](images/autoloot-cover.jpg)
 
-# HorseLoot
+# AutoLoot
 
 **A free mod for Red Dead Redemption 1 on PC that loots bodies and picks plants for you when you go near them, on foot or on horseback.**
 
-> **Beta, version 0.9.8.** Versions up to 0.9.7 never looted anything, because the mod did not notice that you were on a horse. This version fixes that check and adds looting on foot, but neither has been confirmed in the game yet. It is experimental. Back up your saves, and please report what you find.
+> **Beta, version 0.9.9.** This mod was called HorseLoot before. Versions up to 0.9.7 never looted anything, because the mod did not notice that you were on a horse. This version fixes that check and adds looting on foot, but neither has been confirmed in the game yet. It is experimental. Back up your saves, and please report what you find.
 
 **[Download the latest version](../../releases/latest)**
 
@@ -28,7 +28,9 @@ Loots bodies and picks plants when you go near them, without pressing anything.
 
 1. **Install RedHook 0.8.** It is free and this mod needs it. Get it from [the RedHook page](https://rdr2mods.com/files/file/473-redhook-scripthook) and follow the instructions there.
 2. **Open your game folder**, the one with `RDR.exe` in it. In Steam: right-click the game, then *Manage* > *Browse local files*.
-3. **Copy `HorseLoot.red` and `HorseLoot.ini` into that folder**, next to `RDR.exe`.
+3. **Copy `AutoLoot.red` and `AutoLoot.ini` into that folder**, next to `RDR.exe`.
+
+**Coming from HorseLoot?** Delete every file in the game folder whose name starts with `HorseLoot`, otherwise both run at the same time.
 
 Then start the game as usual.
 
@@ -40,7 +42,7 @@ Then start the game as usual.
 
 ## Settings
 
-The settings are in `HorseLoot.ini`, next to `RDR.exe`. Close the game, open the file in Notepad, change what you want, save it, and start the game again.
+The settings are in `AutoLoot.ini`, next to `RDR.exe`. Close the game, open the file in Notepad, change what you want, save it, and start the game again.
 
 | Setting | What it does |
 |---|---|
@@ -53,12 +55,12 @@ The settings are in `HorseLoot.ini`, next to `RDR.exe`. Close the game, open the
 
 ## Uninstall
 
-Close the game and delete every file in the game folder whose name starts with `HorseLoot`. Leave RedHook in place if other mods use it.
+Close the game and delete every file in the game folder whose name starts with `AutoLoot`. Leave RedHook in place if other mods use it.
 
 ## Questions and known limits
 
 **Nothing got looted.**
-Check that HorseLoot is switched on (F7), put your weapon away and stop right next to the body or plant for a moment. If it still does nothing, please report it with the `HorseLoot.log` file: this is the part that needs testing most.
+Check that AutoLoot is switched on (F7), put your weapon away and stop right next to the body or plant for a moment. If it still does nothing, please report it with the `AutoLoot.log` file: this is the part that needs testing most.
 
 **A crash message appears when I close the game.**
 That comes from RedHook 0.8 itself, which can fail in the game's launcher while everything is shutting down. It happens after the game has closed. This mod cannot fix it from the outside.
@@ -73,7 +75,7 @@ Unknown. This has not been tested.
 It is for single player only and was made for the Steam version. Other versions may not work.
 
 **Something is wrong. How do I report it?**
-Open an issue on this page. Say what you were doing and attach `HorseLoot.log`, which is in the game folder. Have a look through the file before you post it.
+Open an issue on this page. Say what you were doing and attach `AutoLoot.log`, which is in the game folder. Have a look through the file before you post it.
 
 ## See also
 
