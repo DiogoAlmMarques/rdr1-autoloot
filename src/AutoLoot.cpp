@@ -6,6 +6,7 @@
 #include "common.h"
 #include <algorithm>
 #include <map>
+#include <set>
 
 static bool g_On = true, g_Hop = true, g_Foot = true; static float g_Range = 4.5f;
 static int g_SaddleOk = 0, g_SaddleFail = 0, g_Probe = 0, g_HopFail = 0;
@@ -35,9 +36,30 @@ static const char* How(const Target& t, Actor me, bool& can) {                  
 }
 static std::string Ways(int gringo) { std::string l; for (const char* w : kWays) if (HasWay(gringo, w)) l += std::string(l.empty() ? "" : ", ") + w; return l.empty() ? "none" : l; }
 
+// Plants go by names like "Player_Herb_RedSage", but some are only called "DIR_RedSage".
+static bool Herb(const std::string& low) {
+    for (const char* w : { "player_herb", "feverfew", "desertsage", "redsage", "hummingbirdsage", "butterflyweed", "goldencurrant", "prairiepoppy", "bluecurls", "snowdrop", "pricklypear" }) if (low.find(w) != std::string::npos) return true;
+    return false;
+}
+// The lists the game's own scripts search for plants, plus the ambient one. Returns how many usable things a list holds.
+static const char* const kLists[] = { "script", "script everywhere", "regions", "ambient", "ambient everywhere" };
+template<class F> static int Each(int list, F f) {
+    Layout l = list < 2 ? *(int*)(GetGlobalPtr() + 46715 * 4) : list == 2 ? OBJECT::FIND_NAMED_LAYOUT("regions_layout") : OBJECT::GET_AMBIENT_LAYOUT();
+    if (!OBJECT::IS_LAYOUTREF_VALID(l)) return -1;
+    Iterator it = OBJECT::CREATE_OBJECT_ITERATOR(l); if (!OBJECT::IS_ITERATOR_VALID(it)) return -2;
+    if (list == 1 || list == 4) OBJECT::ITERATE_EVERYWHERE(it); else if (list == 2) OBJECT::ITERATE_IN_LAYOUT(it, l);
+    OBJECT::ITERATE_ON_OBJECT_TYPE(it, OBJECT_TYPE_Gringo);
+    int n = 0; for (int o = OBJECT::START_OBJECT_ITERATOR(it); n < 4000 && OBJECT::IS_OBJECT_VALID(o); n++, o = OBJECT::OBJECT_ITERATOR_NEXT(it)) f(o);
+    OBJECT::DESTROY_ITERATOR(it); return n;
+}
+
 static void Body(int obj, const Vector3& p, uint64_t now, Target& best) {
     if (!OBJECT::IS_OBJECT_VALID(obj)) return;
     Vector3 q = OBJECT::GET_OBJECT_POSITION(obj); float d = Dist(p, q);
+    static std::set<int> told; if (d < 6 && told.size() < 300 && told.insert(obj).second) {      // for the log: what every body nearby looks like
+        int c = Child(obj, "loot"), c2 = Child(obj, "Loot"); bool v = OBJECT::IS_OBJECT_VALID(c), v2 = OBJECT::IS_OBJECT_VALID(c2);
+        Log("body '%s' type %d at %.1f m (height %.1f): loot %d/%d, usable %d", ObjName(obj).c_str(), (int)OBJECT::GET_OBJECT_TYPE(obj), d, q.y - p.y, v, v2, v && CORE::IS_GRINGO_VALID(OBJECT::GET_GRINGO_FROM_OBJECT(c)));
+    }
     if (d > g_Range || d >= best.d || std::fabs(p.y - q.y) > 5) return;
     int loot = Child(obj, "loot"); if (!OBJECT::IS_OBJECT_VALID(loot)) return;                  // nothing to take, or already taken
     int g = OBJECT::GET_GRINGO_FROM_OBJECT(loot); if (!CORE::IS_GRINGO_VALID(g)) return;
@@ -47,33 +69,19 @@ static void Body(int obj, const Vector3& p, uint64_t now, Target& best) {
 
 static bool Find(Actor me, Actor horse, const Vector3& p, Target& best) {
     uint64_t now = GetTickCount64();
-    Iterator it = OBJECT::CREATE_OBJECT_ITERATOR(OBJECT::GET_AMBIENT_LAYOUT());
-    OBJECT::ITERATE_EVERYWHERE(it);                                                             // plants belong to region layouts
-    OBJECT::ITERATE_ON_OBJECT_TYPE(it, OBJECT_TYPE_Gringo); Invoke<0x9624A938, void>(it, "player_herb");
-    int o = OBJECT::START_OBJECT_ITERATOR(it), plants = 0;
-    for (; plants < 4000 && OBJECT::IS_OBJECT_VALID(o); plants++, o = OBJECT::OBJECT_ITERATOR_NEXT(it)) {
-        Vector3 q = OBJECT::GET_OBJECT_POSITION(o); float d = Dist(p, q);
-        if (d > g_Range || d >= best.d || std::fabs(p.y - q.y) > 5 || !Fresh(o, now)) continue;
-        int g = OBJECT::GET_GRINGO_FROM_OBJECT(o); if (!CORE::IS_GRINGO_VALID(g)) continue;
-        best = Target(); best.obj = o; best.gringo = g; best.plant = true; best.d = d; best.pos = q; best.name = ObjName(o);
-    }
-    OBJECT::DESTROY_ITERATOR(it);
-
-    int loots = 0; it = OBJECT::CREATE_OBJECT_ITERATOR(OBJECT::GET_AMBIENT_LAYOUT()); OBJECT::ITERATE_EVERYWHERE(it);
-    OBJECT::ITERATE_ON_OBJECT_TYPE(it, OBJECT_TYPE_Gringo); Invoke<0x9624A938, void>(it, "loot");
-    o = OBJECT::START_OBJECT_ITERATOR(it);
-    for (int n = 0; n < 4000 && OBJECT::IS_OBJECT_VALID(o); n++, o = OBJECT::OBJECT_ITERATOR_NEXT(it)) {
-        if (Low(ObjName(o)) != "loot") continue; loots++;
-        Vector3 q = OBJECT::GET_OBJECT_POSITION(o); float d = Dist(p, q);
-        if (d > g_Range || d >= best.d || std::fabs(p.y - q.y) > 5 || !Fresh(o, now)) continue;
-        int g = OBJECT::GET_GRINGO_FROM_OBJECT(o); if (!CORE::IS_GRINGO_VALID(g)) continue;
-        best = Target(); best.obj = o; best.gringo = g; best.d = d; best.pos = q; best.name = "loot";
-    }
-    OBJECT::DESTROY_ITERATOR(it);
+    static uint64_t told = 0; bool tell = now - told > 30000; int count[5] = {}; std::string near_; std::set<int> seen;
+    for (int i = 0; i < 5; i++) count[i] = Each(i, [&](int o) {
+        Vector3 q = OBJECT::GET_OBJECT_POSITION(o); float d = Dist(p, q); bool level = std::fabs(p.y - q.y) < 5;
+        if (tell && d < 12 && near_.size() < 500 && seen.insert(o).second) { char b[96]; snprintf(b, sizeof b, " %s %.0fm;", ObjName(o).substr(0, 60).c_str(), d); near_ += b; }
+        if (d > g_Range || d >= best.d || !level) return;
+        std::string name = Low(ObjName(o)); bool herb = Herb(name), loot = name == "loot" || name == "loot_corpse"; if ((!herb && !loot) || !Fresh(o, now)) return;
+        int g = OBJECT::GET_GRINGO_FROM_OBJECT(o); if (!CORE::IS_GRINGO_VALID(g)) return;
+        best = Target(); best.obj = o; best.gringo = g; best.plant = herb; best.d = d; best.pos = q; best.name = ObjName(o);
+    });
 
     int gc = OBJECT::GET_GC_LAYOUT(), corpses = 0;                                              // bodies the game has turned into corpse objects
-    it = OBJECT::CREATE_OBJECT_ITERATOR(gc); OBJECT::ITERATE_IN_LAYOUT(it, gc);
-    o = OBJECT::START_OBJECT_ITERATOR(it);
+    Iterator it = OBJECT::CREATE_OBJECT_ITERATOR(gc); OBJECT::ITERATE_IN_LAYOUT(it, gc);
+    int o = OBJECT::START_OBJECT_ITERATOR(it);
     for (int n = 0; n < 4000 && OBJECT::IS_OBJECT_VALID(o); n++, o = OBJECT::OBJECT_ITERATOR_NEXT(it))
         if ((int)OBJECT::GET_OBJECT_TYPE(o) == 29) { corpses++; Body(o, p, now, best); }
     OBJECT::DESTROY_ITERATOR(it);
@@ -85,7 +93,8 @@ static bool Find(Actor me, Actor horse, const Vector3& p, Target& best) {
         if (a == me || a == horse || !ENTITY::IS_ACTOR_VALID(a) || !HEALTH::IS_ACTOR_DEAD(a) || ENTITY::IS_ACTOR_ANIMAL(a)) continue;
         dead++; Body(OBJECT::GET_OBJECT_FROM_ACTOR(a), p, now, best);
     }
-    static uint64_t told = 0; if (now - told > 30000) { told = now; Log("around: %d plants, %d bodies with loot, %d corpse objects, %d dead actors", plants, loots, corpses, dead); }
+    if (tell) { told = now; std::string l; for (int i = 0; i < 5; i++) l += std::string(i ? ", " : "") + kLists[i] + " " + std::to_string(count[i]);
+        Log("around: %d corpse objects, %d dead actors, lists: %s, at %.0f %.0f, near:%s", corpses, dead, l.c_str(), p.x, p.z, near_.empty() ? " nothing" : near_.c_str()); }
     return best.d < 900;
 }
 
@@ -193,7 +202,7 @@ static void Tick() {
 static void Script() {
     g_Name = "AutoLoot"; g_On = Cfg("Enabled", 1) != 0; g_Hop = Cfg("HopOffWhenStopped", 1) != 0; g_Foot = Cfg("OnFoot", 1) != 0; g_Range = Cfg("RangeCentimetres", 450) / 100.0f;
     int key = Cfg("KeyToggle", VK_F7), pad = Cfg("ControllerToggle", 1);
-    Log("--- AutoLoot 0.9.9 started, enabled %d", g_On); ScriptWait(8000);
+    Log("--- AutoLoot 0.9.10 started, enabled %d", g_On); ScriptWait(8000);
     LARGE_INTEGER f; QueryPerformanceFrequency(&f); double worst = 0;
     for (uint64_t next = 0;;) {
         if ((Tap(key) || (pad && BothSticks() == 2)) && Playing(Me())) { g_On = !g_On; CfgSet("Enabled", g_On); Say(g_On ? "Auto loot on" : "Auto loot off"); }
