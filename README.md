@@ -1,4 +1,4 @@
-![HorseLoot: hands-free looting and plant picking on horseback](images/banner.png)
+![HorseLoot: hands-free looting and plant picking on horseback](images/horseloot-title.png)
 
 # HorseLoot
 
@@ -14,7 +14,7 @@ For single player, made for the Steam version of the game. Works in the normal g
 
 Loots bodies and picks plants while you ride, without pressing anything.
 
-![A rider passing under a blood-red sky](images/horseloot.png)
+![A rider passing under a blood-red sky](images/horseloot-poster.png)
 
 - Ride past a body or a plant and the mod asks the game to take it for you.
 - The game may not allow that from the saddle. Then stop next to it: your character hops off, uses the game's own looting, and gets back on.
