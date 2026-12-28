@@ -4,7 +4,7 @@
 
 **A free mod for Red Dead Redemption 1 on PC that loots bodies and picks plants for you when you go near them, on foot or on horseback.**
 
-> **Beta, version 0.10.0.** This mod was called HorseLoot before. Earlier versions never looted anything. This one works in a new way, by turning on the game's own automatic use for bodies and plants, but it has not been confirmed in the game yet. Back up your saves, and please report what you find.
+> **Beta, version 0.10.1.** This mod was called HorseLoot before. **Do not use version 0.10.0, it crashes the game.** Earlier versions never looted anything. This one turns on the game's own automatic use for bodies and plants, but it has not been confirmed in the game yet. Back up your saves, and please report what you find.
 
 **[Download the latest version](../../releases/latest)**
 

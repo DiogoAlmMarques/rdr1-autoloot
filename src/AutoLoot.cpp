@@ -42,40 +42,50 @@ static bool Herb(const std::string& low) {
 }
 
 static char* g_Exe = nullptr;
+static bool Get(const void* from, void* to, size_t n);
 static bool KnownGame() {                                                                       // three pieces of the code this depends on
     static const unsigned char upd[] = { 0x40, 0x55, 0x57, 0x48, 0x8D, 0x6C, 0x24, 0xC8, 0x48, 0x81, 0xEC, 0x38, 0x01, 0x00, 0x00 }, copy[] = { 0x41, 0x0F, 0xB6, 0x86, 0xCA, 0x00, 0x00, 0x00, 0x88, 0x07 }, spot[] = { 0x8B, 0x87, 0x04, 0x04, 0x00, 0x00 };
-    __try { return !memcmp(g_Exe + 0x371520, upd, sizeof upd) && !memcmp(g_Exe + 0x3712CD, copy, sizeof copy) && !memcmp(g_Exe + 0x371ACD, spot, sizeof spot); } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    unsigned char m[16]; auto same = [&](int at, const unsigned char* want, size_t n) { return Get(g_Exe + at, m, n) && !memcmp(m, want, n); };
+    return same(0x371520, upd, sizeof upd) && same(0x3712CD, copy, sizeof copy) && same(0x371ACD, spot, sizeof spot);
 }
 
-// The game's own list of everything that can be used right now: {pointer, number} pairs, 0x2000 of them.
+// All reading and writing of the game's memory goes through Windows, which answers "no" for a bad address. Touching a bad address
+// directly makes the game's crash handler close the game, even when the mod would have caught the error itself.
+static bool Get(const void* from, void* to, size_t n) { SIZE_T g = 0; return (uintptr_t)from > 0xFFFF && ReadProcessMemory(GetCurrentProcess(), from, to, n, &g) && g == n; }
+template<class T> static bool Get(const void* from, T& to) { return Get(from, &to, sizeof(T)); }
+static bool Put(void* to, unsigned char v) { SIZE_T g = 0; return WriteProcessMemory(GetCurrentProcess(), to, &v, 1, &g) && g == 1; }
+
+// The game's own list of things with a place: {pointer, number} pairs, 0x2000 of them. It holds several kinds, only kind 8 is something
+// that can be used. The others are shorter and have something else where the parts below would be.
+struct Slot { char* item; unsigned short number, free; unsigned pad; };
 struct Spot { int obj; unsigned char* use; };
+static Slot g_Slots[0x2000];
+static bool Usable(const Slot& s, char** inst, unsigned char** use) {
+    char* kind = nullptr; unsigned flags = 0; if (!s.item || !Get(s.item + 0x30, kind) || !Get(kind + 8, flags) || !(flags & 8)) return false;
+    return Get(s.item + 0x60, *inst) && Get(s.item + 0x68, *use) && *inst && *use;
+}
 static int ReadSpots(Spot* out, int max) {
-    __try {
-        char** pool = *(char***)(g_Exe + 0x2C8ADC8); if (!pool) return -1;
-        char* list = pool[0]; int size = *(int*)((char*)pool + 0x10); if (!list || list != *(char**)(g_Exe + 0x2C82150) || size != 0x2000) return -2;
-        int n = 0;
-        for (int i = 0; i < size && n < max; i++) {
-            char* e = *(char**)(list + i * 16); if (!e) continue;
-            char* inst = *(char**)(e + 0x60); unsigned char* use = *(unsigned char**)(e + 0x68); if (!inst || !use) continue;
-            out[n++] = { *(int*)(inst + 0x44), use };
-        }
-        return n;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return -3; }
+    char *pool = nullptr, *list = nullptr, *same = nullptr; int size = 0;
+    if (!Get(g_Exe + 0x2C8ADC8, pool) || !Get(pool, list) || !Get(pool + 0x10, size) || !Get(g_Exe + 0x2C82150, same) || list != same || size != 0x2000) return -1;
+    if (!Get(list, g_Slots, sizeof g_Slots)) return -2;
+    int n = 0;
+    for (const Slot& s : g_Slots) { char* inst; unsigned char* use; int obj; if (n < max && Usable(s, &inst, &use) && Get(inst + 0x44, obj)) out[n++] = { obj, use }; }
+    return n;
 }
 static bool Switch(unsigned char* use, bool on, unsigned char* was) {                           // m_bAutoPlayForPlayer, only where the player may use it at all (m_bPlayerUsable)
-    __try { memcpy(was, use + 0xBC, 19); if (use[0xBC] == 1 && use[0xCA] <= 1 && use[0xCA] != (on ? 1 : 0)) use[0xCA] = on ? 1 : 0; return true; } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    if (!Get(use + 0xBC, was, 19)) return false;
+    for (int i = 0; i < 19; i++) if (was[i] > 1) return false;                                  // 19 yes/no values in a row, otherwise this is not what it should be
+    if (was[0] == 1 && was[14] != (on ? 1 : 0)) Put(use + 0xCA, on ? 1 : 0);
+    return true;
 }
-struct Offer { int spot = 0, taken = 0, obj = 0, autoUse = 0; };                               // what the game would use if the button was pressed now
+struct Offer { int spot = 0, taken = 0, obj = 0; unsigned char autoUse = 0; };                 // what the game would use if the button was pressed now
 static bool ReadOffer(Offer* o) {
-    __try {
-        char* pl = *(char**)(g_Exe + 0x22DAF30); if (!pl || !pl[0x5E9]) return false;
-        char* u = *(char**)(pl + 0x118); if (!u) return false;
-        o->spot = *(int*)(u + 0x404); o->taken = *(int*)(u + 0x190); o->autoUse = u[0x400];
-        int h = o->spot ? o->spot : o->taken; if (!h) return true;
-        char* list = *(char**)(g_Exe + 0x2C82150); int i = h & 0xFFFF; if (i >= 0x2000) return true;
-        char* e = *(char**)(list + i * 16); if (e && *(unsigned short*)(list + i * 16 + 8) == (unsigned short)(h >> 16)) { char* inst = *(char**)(e + 0x60); if (inst) o->obj = *(int*)(inst + 0x44); }
-        return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) { return false; }
+    char *pl = nullptr, *u = nullptr, *list = nullptr; unsigned char there = 0;
+    if (!Get(g_Exe + 0x22DAF30, pl) || !Get(pl + 0x5E9, there) || !there || !Get(pl + 0x118, u)) return false;
+    if (!Get(u + 0x404, o->spot) || !Get(u + 0x190, o->taken) || !Get(u + 0x400, o->autoUse)) return false;
+    int h = o->spot ? o->spot : o->taken, i = h & 0xFFFF; Slot s; char* inst; unsigned char* use;
+    if (h && i < 0x2000 && Get(g_Exe + 0x2C82150, list) && Get(list + i * 16, s) && s.number == (unsigned short)((unsigned)h >> 16) && Usable(s, &inst, &use) && !Get(inst + 0x44, o->obj)) o->obj = 0;
+    return true;
 }
 
 static std::vector<Target> g_Near;                                                              // bodies and plants the game has ready, with their place
@@ -204,11 +214,11 @@ static void Script() {
     g_Name = "AutoLoot"; g_On = Cfg("Enabled", 1) != 0; g_Hop = Cfg("HopOffWhenStopped", 1) != 0; g_Foot = Cfg("OnFoot", 1) != 0; g_Range = Cfg("RangeCentimetres", 450) / 100.0f;
     int key = Cfg("KeyToggle", VK_F7), pad = Cfg("ControllerToggle", 1);
     g_Exe = (char*)GetModuleHandleA(nullptr); bool known = KnownGame(); if (!known) g_On = false;
-    Log("--- AutoLoot 0.10.0 started, enabled %d, game version %s", g_On, known ? "known" : "NOT known, so it does nothing"); ScriptWait(8000); if (!known) { for (;;) ScriptWait(1000); }
+    Log("--- AutoLoot 0.10.1 started, enabled %d, game version %s", g_On, known ? "known" : "NOT known, so it does nothing"); ScriptWait(8000); if (!known) { for (;;) ScriptWait(1000); }
     LARGE_INTEGER f; QueryPerformanceFrequency(&f); double worst = 0;
     for (uint64_t next = 0, scan = 0;;) {
         if ((Tap(key) || (pad && BothSticks() == 2)) && Playing(Me())) { g_On = !g_On; CfgSet("Enabled", g_On); Say(g_On ? "Auto loot on" : "Auto loot off"); }
-        if (GetTickCount64() >= scan) { Scan(Me()); scan = GetTickCount64() + 100; }
+        if (GetTickCount64() >= scan) { LARGE_INTEGER a, b; QueryPerformanceCounter(&a); Scan(Me()); QueryPerformanceCounter(&b); double ms = (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart; static double most = 0; if (ms > most + 2) { most = ms; Log("slowest scan: %.1f ms", ms); } scan = GetTickCount64() + (uint64_t)(std::max)(100.0, ms * 40); }
         if (g_On && GetTickCount64() >= next) {
             size_t tried = g_Tried.size(); LARGE_INTEGER a, b; QueryPerformanceCounter(&a); Tick(); QueryPerformanceCounter(&b);
             double ms = (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart; bool plain = tried == g_Tried.size() && ms < 100;
